@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<meta charset="UTF-8">
+<title>Habit Tracker – Weekly Goals</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+<!-- Icons (reuse Goals assets) -->
+<link rel="apple-touch-icon" sizes="180x180" href="goals-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="goals-icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="goals-icon-512.png">
+<link rel="manifest" href="manifest-weekly.json">
+
+<!-- iOS splash screens (reuse Goals assets) -->
+<link rel="apple-touch-startup-image" href="goals-splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="goals-splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="goals-splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="goals-splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="goals-splash-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="goals-splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="goals-splash-640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)">
+
+
+<style>
+:root {
+  --bg: #222;
+  --text: #eee;
+  --card-bg: #2d2d2d;
+  --header-grad-start: #3b3b3b;
+  --header-grad-end: #595959;
+  --input-bg: #1f1f1f;
+  --input-border: #555;
+  --table-border: #555;
+  --tick: #245024;
+  --cross: #6b1f1f;
+}
+body.light {
+  --bg: #f4f4f4;
+  --text: #222;
+  --card-bg: #ffffff;
+  --header-grad-start: #9fa8da;
+  --header-grad-end: #64b5f6;
+  --input-bg: #ffffff;
+  --input-border: #ccc;
+  --table-border: #ddd;
+  --tick: #c8e6c9;
+  --cross: #ffcdd2;
+}
+body {
+  margin:0; padding:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:var(--bg); color:var(--text);
+}
+.container { padding:12px; max-width:1100px; margin:0 auto; }
+.top-bar { display:flex; justify-content:space-between; margin:10px 0; align-items:center; }
+.theme-toggle, .reset-btn {
+  padding:6px 10px; border-radius:16px; font-size:12px;
+  border:1px solid var(--input-border); background:var(--card-bg); color:var(--text);
+  cursor:pointer;
+}
+.reset-btn { border-color:#aa4444; background:#552222; color:#fff; }
+.header-card {
+  background:linear-gradient(to right,var(--header-grad-start),var(--header-grad-end));
+  padding:14px; border-radius:10px; margin-bottom:12px;
+  color:#fff;
+  display:flex; flex-wrap:wrap; gap:12px; align-items:center;
+}
+.header-card label {
+  font-size:13px;
+}
+.header-card select,
+.header-card input {
+  background:var(--input-bg); color:var(--text);
+  border:1px solid var(--input-border); border-radius:6px;
+  padding:4px 6px; margin-left:4px;
+  font-size:13px;
+}
+.table-wrapper {
+  background:var(--card-bg); padding:10px; border-radius:10px;
+  overflow-x:auto;
+}
+.habit-table { width:100%; border-collapse:collapse; min-width:600px; }
+.habit-table th, .habit-table td {
+  border-bottom:1px solid var(--table-border); padding:6px; font-size:12px; text-align:center;
+}
+.habit-table td:first-child { text-align:left; }
+.state-btn {
+  width:26px; height:26px; border-radius:999px;
+  border:1px solid var(--input-border);
+  background:#f3f4f6; color:#111827;
+  cursor:pointer; font-size:16px;
+  display:flex; justify-content:center; align-items:center;
+}
+.state-tick { background:var(--tick); }
+.state-cross { background:var(--cross); }
+.habit-name-input {
+  width:100%; padding:4px 6px;
+  background:var(--input-bg); color:var(--text);
+  border:1px solid var(--input-border); border-radius:6px;
+}
+.add-row-btn {
+  margin-top:8px; padding:6px 10px; border-radius:16px;
+  border:1px solid var(--input-border); background:var(--bg); color:var(--text);
+  cursor:pointer; font-size:12px;
+}
+
+@media (max-width: 768px) {
+  .header-card {
+    flex-direction:column;
+    align-items:flex-start;
+  }
+  .habit-table { min-width:640px; }
+}
+
+/* FIX: align day columns so boxes sit exactly under day headers */
+.habit-table th:nth-child(n+2):nth-child(-n+8),
+.habit-table td:nth-child(n+2):nth-child(-n+8) {
+    width: 40px !important;
+    min-width: 40px !important;
+    text-align: center !important;
+}
+
+
+/* Improved column alignment */
+.habit-table { table-layout: fixed; }
+.habit-table th:first-child,
+.habit-table td:first-child { width: auto !important; }
+.habit-table th:nth-child(2),
+.habit-table td:nth-child(2),
+.habit-table th:nth-child(3),
+.habit-table td:nth-child(3),
+.habit-table th:nth-child(4),
+.habit-table td:nth-child(4),
+.habit-table th:nth-child(5),
+.habit-table td:nth-child(5),
+.habit-table th:nth-child(6),
+.habit-table td:nth-child(6),
+.habit-table th:nth-child(7),
+.habit-table td:nth-child(7),
+.habit-table th:nth-child(8),
+.habit-table td:nth-child(8) {
+    width: 40px !important;
+    min-width: 40px !important;
+    text-align: center !important;
+}
+.habit-table th:nth-child(9),
+.habit-table td:nth-child(9) {
+    width: 55px !important;
+    min-width: 55px !important;
+    text-align: center !important;
+}
+
+</style>
+
+<link rel="apple-touch-startup-image" 
+      href="splash-1242x2436-2.png"
+      media="(device-width: 375px) 
+             and (device-height: 812px) 
+             and (-webkit-device-pixel-ratio: 3)">
+
+</head>
+<body class="dark">
+<div class="container">
+
+  <div class="top-bar">
+    <div style="font-size:18px;font-weight:600;">Habit Tracker – Weekly Goals</div>
+    <div>
+      <button class="reset-btn" onclick="resetAll()">Reset</button>
+      <button class="theme-toggle" id="themeToggle">Dark Mode</button>
+    </div>
+  </div>
+
+  <div class="header-card">
+    <label>Week:
+      <select id="weekSelect"></select>
+    </label>
+    <label>Start:
+      <input id="weekStart" type="date">
+    </label>
+    <label>End:
+      <input id="weekEnd" type="date">
+    </label>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="habit-table">
+      <thead>
+        <tr>
+          <th>Habit</th>
+          <th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody id="habitBody"></tbody>
+    </table>
+
+    <button class="add-row-btn" onclick="addHabitRow()">+ Add Habit Row</button>
+  </div>
+</div>
+
+<script>
+const DAYS = ["mon","tue","wed","thu","fri","sat","sun"];
+const MAX = 50;
+
+// all weeks from Nov 2025 to Dec 2026
+const WEEKS = [
+  { id: "2025-11-W1", label: "November 2025 – Week 1" },
+  { id: "2025-11-W2", label: "November 2025 – Week 2" },
+  { id: "2025-11-W3", label: "November 2025 – Week 3" },
+  { id: "2025-11-W4", label: "November 2025 – Week 4" },
+  { id: "2025-12-W1", label: "December 2025 – Week 1" },
+  { id: "2025-12-W2", label: "December 2025 – Week 2" },
+  { id: "2025-12-W3", label: "December 2025 – Week 3" },
+  { id: "2025-12-W4", label: "December 2025 – Week 4" },
+  { id: "2026-01-W1", label: "January 2026 – Week 1" },
+  { id: "2026-01-W2", label: "January 2026 – Week 2" },
+  { id: "2026-01-W3", label: "January 2026 – Week 3" },
+  { id: "2026-01-W4", label: "January 2026 – Week 4" },
+  { id: "2026-02-W1", label: "February 2026 – Week 1" },
+  { id: "2026-02-W2", label: "February 2026 – Week 2" },
+  { id: "2026-02-W3", label: "February 2026 – Week 3" },
+  { id: "2026-02-W4", label: "February 2026 – Week 4" },
+  { id: "2026-03-W1", label: "March 2026 – Week 1" },
+  { id: "2026-03-W2", label: "March 2026 – Week 2" },
+  { id: "2026-03-W3", label: "March 2026 – Week 3" },
+  { id: "2026-03-W4", label: "March 2026 – Week 4" },
+  { id: "2026-04-W1", label: "April 2026 – Week 1" },
+  { id: "2026-04-W2", label: "April 2026 – Week 2" },
+  { id: "2026-04-W3", label: "April 2026 – Week 3" },
+  { id: "2026-04-W4", label: "April 2026 – Week 4" },
+  { id: "2026-05-W1", label: "May 2026 – Week 1" },
+  { id: "2026-05-W2", label: "May 2026 – Week 2" },
+  { id: "2026-05-W3", label: "May 2026 – Week 3" },
+  { id: "2026-05-W4", label: "May 2026 – Week 4" },
+  { id: "2026-06-W1", label: "June 2026 – Week 1" },
+  { id: "2026-06-W2", label: "June 2026 – Week 2" },
+  { id: "2026-06-W3", label: "June 2026 – Week 3" },
+  { id: "2026-06-W4", label: "June 2026 – Week 4" },
+  { id: "2026-07-W1", label: "July 2026 – Week 1" },
+  { id: "2026-07-W2", label: "July 2026 – Week 2" },
+  { id: "2026-07-W3", label: "July 2026 – Week 3" },
+  { id: "2026-07-W4", label: "July 2026 – Week 4" },
+  { id: "2026-08-W1", label: "August 2026 – Week 1" },
+  { id: "2026-08-W2", label: "August 2026 – Week 2" },
+  { id: "2026-08-W3", label: "August 2026 – Week 3" },
+  { id: "2026-08-W4", label: "August 2026 – Week 4" },
+  { id: "2026-09-W1", label: "September 2026 – Week 1" },
+  { id: "2026-09-W2", label: "September 2026 – Week 2" },
+  { id: "2026-09-W3", label: "September 2026 – Week 3" },
+  { id: "2026-09-W4", label: "September 2026 – Week 4" },
+  { id: "2026-10-W1", label: "October 2026 – Week 1" },
+  { id: "2026-10-W2", label: "October 2026 – Week 2" },
+  { id: "2026-10-W3", label: "October 2026 – Week 3" },
+  { id: "2026-10-W4", label: "October 2026 – Week 4" },
+  { id: "2026-11-W1", label: "November 2026 – Week 1" },
+  { id: "2026-11-W2", label: "November 2026 – Week 2" },
+  { id: "2026-11-W3", label: "November 2026 – Week 3" },
+  { id: "2026-11-W4", label: "November 2026 – Week 4" },
+  { id: "2026-12-W1", label: "December 2026 – Week 1" },
+  { id: "2026-12-W2", label: "December 2026 – Week 2" },
+  { id: "2026-12-W3", label: "December 2026 – Week 3" },
+  { id: "2026-12-W4", label: "December 2026 – Week 4" }
+];
+
+let currentWeekKey = null;
+
+// per-week storage
+function save(key, value) {
+  if (!currentWeekKey) return;
+  localStorage.setItem(currentWeekKey + "::" + key, value);
+}
+function load(key) {
+  if (!currentWeekKey) return null;
+  return localStorage.getItem(currentWeekKey + "::" + key);
+}
+
+// global storage (theme, last selected week)
+function saveGlobal(key, value) {
+  localStorage.setItem("global::" + key, value);
+}
+function loadGlobal(key) {
+  return localStorage.getItem("global::" + key);
+}
+
+function resetAll(){
+  if(confirm("All habits and marks will be deleted for ALL weeks. Are you sure?")){
+    localStorage.clear(); location.reload();
+  }
+}
+
+function cycleCell(r,d){
+  const id = `cell-${r}-${d}`;
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  let st = load(id) || "empty";
+  btn.classList.remove("state-tick","state-cross");
+  let s = "";
+  if(st==="empty"){ st="tick"; btn.classList.add("state-tick"); s="✓"; }
+  else if(st==="tick"){ st="cross"; btn.classList.add("state-cross"); s="✗"; }
+  else { st="empty"; s=""; }
+  btn.textContent = s;
+  save(id,st);
+}
+
+function applyCell(r,d){
+  const id=`cell-${r}-${d}`;
+  const btn=document.getElementById(id);
+  if (!btn) return;
+  let st=load(id)||"empty";
+  btn.classList.remove("state-tick","state-cross");
+  if(st==="tick"){ btn.classList.add("state-tick"); btn.textContent="✓"; }
+  else if(st==="cross"){ btn.classList.add("state-cross"); btn.textContent="✗"; }
+  else { btn.textContent=""; }
+}
+
+function deleteRow(r){
+  const body=document.getElementById("habitBody");
+  const rows=body.querySelectorAll("tr");
+  if(r<0||r>=rows.length) return;
+  const row = rows[r];
+  if(row) row.remove();
+  // clear storage for this row (keep indices but empty)
+  save(`habit-${r}`,"");
+  DAYS.forEach(d=> save(`cell-${r}-${d}`,"empty"));
+}
+
+function addHabitRow(explicitIndex){
+  const body=document.getElementById("habitBody");
+  const nextIndexStr = load("nextIndex") || "0";
+  let nextIndex = parseInt(nextIndexStr,10) || 0;
+  const r = (typeof explicitIndex === "number") ? explicitIndex : nextIndex;
+
+  if (r >= MAX) return;
+
+  if (explicitIndex === undefined) {
+    nextIndex = r + 1;
+    save("nextIndex", String(nextIndex));
+  }
+
+  const tr=document.createElement("tr");
+  const habitId = `habit-${r}`;
+  const savedName = load(habitId) || "";
+
+  let html=`<td><input id="${habitId}" class="habit-name-input" placeholder="Write a habit..." value="${savedName}"></td>`;
+  DAYS.forEach(d=>{
+    const cid = `cell-${r}-${d}`;
+    html+=`<td><button id="${cid}" class="state-btn" onclick="cycleCell(${r},'${d}')"></button></td>`;
+  });
+  html+=`<td><button class="state-btn" onclick="deleteRow(${r})">✕</button></td>`;
+
+  tr.innerHTML = html;
+  body.appendChild(tr);
+
+  const inp=document.getElementById(habitId);
+  inp.addEventListener("input",()=>save(habitId,inp.value));
+
+  DAYS.forEach(d=>applyCell(r,d));
+}
+
+function restoreRows(){
+  const body=document.getElementById("habitBody");
+  body.innerHTML = "";
+
+  const nextIndexStr = load("nextIndex") || "0";
+  const maxIndex = parseInt(nextIndexStr,10) || 0;
+
+  for(let i=0;i<maxIndex;i++) {
+    let has = load(`habit-${i}`);
+    if (!has) {
+      for (const d of DAYS) {
+        const st = load(`cell-${i}-${d}`);
+        if (st && st !== "empty") { has = "1"; break; }
+      }
+    }
+    if (has) {
+      addHabitRow(i);
+    }
+  }
+
+  if (body.children.length === 0) {
+    // no data for this week yet → create 8 empty rows
+    save("nextIndex","8");
+    for(let i=0;i<8;i++) addHabitRow(i);
+  }
+}
+
+function renderWeek(){
+  restoreRows();
+  const s=document.getElementById("weekStart");
+  const e=document.getElementById("weekEnd");
+  const ss=load("weekStart");
+  const se=load("weekEnd");
+  s.value = ss || "";
+  e.value = se || "";
+  s.onchange = ()=> save("weekStart", s.value);
+  e.onchange = ()=> save("weekEnd", e.value);
+}
+
+function applyTheme(th){
+  if(th==="light") document.body.classList.add("light");
+  else document.body.classList.remove("light");
+  document.getElementById("themeToggle").textContent = (th==="light"?"Light Mode":"Dark Mode");
+}
+
+function init(){
+  const select = document.getElementById("weekSelect");
+  WEEKS.forEach(w => {
+    const opt = document.createElement("option");
+    opt.value = w.id;
+    opt.textContent = w.label;
+    select.appendChild(opt);
+  });
+
+  let savedWeek = loadGlobal("habitCurrentWeek");
+  if (!savedWeek) {
+    savedWeek = WEEKS[0].id;
+    saveGlobal("habitCurrentWeek", savedWeek);
+  }
+  currentWeekKey = savedWeek;
+  select.value = savedWeek;
+
+  select.addEventListener("change", () => {
+    saveGlobal("habitCurrentWeek", select.value);
+    currentWeekKey = select.value;
+    renderWeek();
+  });
+
+  // theme
+  const btn=document.getElementById("themeToggle");
+  let theme=loadGlobal("habitTheme")||"dark";
+  applyTheme(theme);
+  btn.onclick=()=>{
+    theme=(theme==="dark"?"light":"dark");
+    applyTheme(theme);
+    saveGlobal("habitTheme",theme);
+  };
+
+  renderWeek();
+}
+
+init();
+</script>
+
+</body>
+</html>
